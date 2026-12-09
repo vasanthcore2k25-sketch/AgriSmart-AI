@@ -1,0 +1,212 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f4f8f4;
+    color: #263b2d;
+}
+
+.navbar {
+    background: #174c35;
+    color: white;
+    padding: 20px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.navbar nav {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.navbar a {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.navbar a:hover {
+    color: #a7f3b5;
+}
+
+.hero {
+    background: linear-gradient(120deg, #174c35, #39845a);
+    color: white;
+    text-align: center;
+    padding: 90px 20px;
+}
+
+.hero h1 {
+    font-size: 38px;
+    margin-bottom: 15px;
+}
+
+.hero p {
+    margin-bottom: 30px;
+    font-size: 18px;
+}
+
+.btn {
+    display: inline-block;
+    background: #e1a928;
+    color: #173b29;
+    padding: 13px 25px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    text-decoration: none;
+    margin-top: 20px;
+}
+
+.btn:hover {
+    background: #f3c65e;
+}
+
+.container {
+    width: 90%;
+    max-width: 1100px;
+    margin: 40px auto;
+}
+
+.section {
+    background: white;
+    padding: 30px;
+    margin-bottom: 30px;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+}
+
+.section h2 {
+    color: #20613e;
+    margin-bottom: 25px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+input, select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #cbd8ce;
+    border-radius: 7px;
+    margin-bottom: 20px;
+}
+
+.weather-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.weather-card {
+    background: #eaf5ed;
+    padding: 25px;
+    text-align: center;
+    border-radius: 10px;
+}
+
+.weather-card p {
+    font-size: 24px;
+    color: #17643b;
+    font-weight: bold;
+    margin-top: 12px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+#prediction-result {
+    background: #eaf5ed;
+    padding: 25px;
+    border-radius: 10px;
+}
+
+footer {
+    background: #174c35;
+    color: white;
+    text-align: center;
+    padding: 25px;
+}
+
+@media (max-width: 650px) {
+    .navbar {
+        flex-direction: column;
+    }
+
+    .hero h1 {
+        font-size: 27px;
+    }
+
+    .weather-grid,
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* TOP 5 CROP RECOMMENDATIONS */
+
+.top-crops-section {
+    margin-top: 25px;
+    padding: 20px;
+    border-radius: 12px;
+    background: #f4fff5;
+}
+
+.crop-probability-card {
+    background: white;
+    padding: 15px;
+    margin: 12px 0;
+    border-radius: 10px;
+    border: 1px solid #dceedd;
+}
+
+.crop-probability-card h4 {
+    margin: 0 0 8px;
+    text-transform: capitalize;
+}
+
+.crop-percentage {
+    font-weight: bold;
+    color: #16803c;
+}
+
+.probability-track {
+    width: 100%;
+    height: 10px;
+    background: #e2e8e2;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.probability-fill {
+    height: 100%;
+    background: #20a653;
+    border-radius: 10px;
+    transition: width 0.5s ease;
+}
+
+.final-crop {
+    color: #16803c;
+    text-transform: capitalize;
+    font-size: 30px;
+}
+
+.model-agreement {
+    font-weight: bold;
+}

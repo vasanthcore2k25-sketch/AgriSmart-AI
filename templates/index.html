@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet"
+href="{{ url_for('static', filename='css/style.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AgriSmart AI | Crop Recommendation</title>
+
+</head>
+
+<body>
+
+    <header class="navbar">
+        <h2>🌱 AgriSmart AI</h2>
+        <nav>
+            <a href="#home">Home</a>
+            <a href="#weather">Weather</a>
+            <a href="#soil">Soil Analysis</a>
+            <a href="#result">Prediction</a>
+        </nav>
+    </header>
+
+    <section class="hero" id="home">
+        <h1>Smart Crop Recommendation System</h1>
+        <p>AI Based Smart Farming for Better Agriculture</p>
+        <a href="#soil" class="btn">Get Crop Recommendation</a>
+    </section>
+
+    <main class="container">
+
+        <section class="section" id="weather">
+            <h2>🌦️ Weather Information</h2>
+
+            <label>Select District</label>
+
+            <select id="district">
+                <option value="">Select District</option>
+                <option value="Coimbatore">Coimbatore</option>
+                <option value="Erode">Erode</option>
+                <option value="Salem">Salem</option>
+                <option value="Madurai">Madurai</option>
+                <option value="Tiruppur">Tiruppur</option>
+            </select>
+
+            <div id="weather-info" class="weather-grid">
+
+                <div class="weather-card">
+                    <h3>🌡️ Temperature</h3>
+                    <p id="temperature">-- °C</p>
+                </div>
+
+                <div class="weather-card">
+                    <h3>💧 Humidity</h3>
+                    <p id="humidity">-- %</p>
+                </div>
+
+                <div class="weather-card">
+                    <h3>🌧️ Rainfall</h3>
+                    <p id="rainfall">-- mm</p>
+                </div>
+
+            </div>
+                        <div id="forecast-info"></div>
+        </section>
+
+        <section class="section" id="soil">
+            <h2>🌱 Soil Nutrient Analysis</h2>
+
+            <div class="form-grid">
+
+                <div>
+                    <label>Nitrogen (N)</label>
+                    <input type="number" id="nitrogen"
+                           placeholder="Enter Nitrogen">
+                </div>
+
+                <div>
+                    <label>Phosphorus (P)</label>
+                    <input type="number" id="phosphorus"
+                           placeholder="Enter Phosphorus">
+                </div>
+
+                <div>
+                    <label>Potassium (K)</label>
+                    <input type="number" id="potassium"
+                           placeholder="Enter Potassium">
+                </div>
+
+                <div>
+                    <label>Soil pH</label>
+                    <input type="number" id="ph" step="0.1"
+                           placeholder="Enter Soil pH">
+                </div>
+
+            </div>
+
+            <button id="recommend-btn" class="btn">
+                Recommend Best Crop
+            </button>
+
+        </section>
+
+        <section class="section" id="result">
+            <h2>🤖 AI Crop Prediction Result</h2>
+            <div id="prediction-result">
+                <p>Your recommended crop will appear here.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>© 2026 AgriSmart AI | Smart Agriculture System</p>
+    </footer>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
