@@ -1,5 +1,6 @@
 import requests
 import time
+import threading
 
 # Five Tamil Nadu Districts
 DISTRICTS = {
@@ -10,24 +11,26 @@ DISTRICTS = {
     "Tiruppur": (11.1085, 77.3411)
 }
 
-# Cache settings
 CACHE_DURATION = 600  # 10 minutes
-weather_cache = {}
 
+weather_cache = {}
+weather_lock = threading.Lock()
 
 def get_weather(district):
 
     if district not in DISTRICTS:
         return {"error": "District not found"}
 
-    # Check cache
-    cached = weather_cache.get(district)
-
-    if cached:
-        if time.time() - cached["time"] < CACHE_DURATION:
-            return cached["data"]
-
     latitude, longitude = DISTRICTS[district]
+
+    # Check cache
+    with weather_lock:
+
+        cached = weather_cache.get(district)
+
+        if cached:
+            if time.time() - cached["time"] < CACHE_DURATION:
+                return cached["data"]
 
     url = "https://api.open-meteo.com/v1/forecast"
 
@@ -41,10 +44,11 @@ def get_weather(district):
     }
 
     try:
+
         response = requests.get(
             url,
             params=params,
-            timeout=20
+            timeout=15
         )
 
         response.raise_for_status()
@@ -59,26 +63,32 @@ def get_weather(district):
             "forecast": data["daily"]
         }
 
-        # Save successful response in cache
-        weather_cache[district] = {
-            "time": time.time(),
-            "data": result
-        }
+        with weather_lock:
+
+            weather_cache[district] = {
+                "time": time.time(),
+                "data": result
+            }
 
         return result
 
     except (requests.RequestException, KeyError, ValueError) as error:
 
-        # Use old cached data if API fails
+        print("Weather API Error:", error)
+
+        # Return previous cached data if available
         if cached:
             return cached["data"]
 
-        return {"error": str(error)}
+        return {
+            "error": "Weather service temporarily unavailable. Please try again later."
+        }
 
 
 if __name__ == "__main__":
 
     for district in DISTRICTS:
+
         result = get_weather(district)
 
         print("\nDistrict:", district)
