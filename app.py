@@ -11,7 +11,6 @@ app = Flask(__name__)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_DIR = os.path.join(BASE_DIR, "model")
 
-
 # Four ML models
 model_files = {
     "Random Forest": "random_forest.pkl",
@@ -22,14 +21,12 @@ model_files = {
 
 models = {}
 
-
 # Load ML models
 for name, filename in model_files.items():
 
     path = os.path.join(MODEL_DIR, filename)
 
     if os.path.exists(path):
-
         try:
             models[name] = joblib.load(path)
             print(f"{name}: Loaded Successfully")
@@ -39,7 +36,6 @@ for name, filename in model_files.items():
 
     else:
         print(f"Missing Model: {path}")
-
 
 print("--------------------------------")
 print("Loaded Models:", list(models.keys()))
@@ -52,7 +48,7 @@ def home():
     return render_template("index.html")
 
 
-# District list API
+# District API
 @app.route("/districts")
 def districts():
 
@@ -69,7 +65,6 @@ def district_weather(district):
     try:
 
         if district not in DISTRICTS:
-
             return jsonify({
                 "success": False,
                 "error": "District not found"
@@ -77,21 +72,18 @@ def district_weather(district):
 
         result = get_weather(district)
 
-        if "error" in result:
+        if not result.get("success", False):
 
-            print("WEATHER API ERROR:", result["error"])
+            print("WEATHER API ERROR:", result.get("error"))
 
             return jsonify({
                 "success": False,
-                "error": result["error"]
+                "error": result.get("error", "Weather unavailable")
             }), 503
 
         print("Weather Loaded Successfully:", district)
 
-        return jsonify({
-            "success": True,
-            **result
-        })
+        return jsonify(result)
 
     except Exception as error:
 
@@ -151,18 +143,17 @@ def predict():
 
         # Soil pH validation
         if not 0 <= values[5] <= 14:
-
             raise ValueError(
                 "Soil pH must be between 0 and 14"
             )
 
-        # Rainfall validation
-        if not 20.21 <= values[6] <= 298.56:
-
+        # Rainfall validation: 0 to 298.56
+        if not 0 <= values[6] <= 298.56:
             raise ValueError(
-                "Rainfall must be between 20.21 and 298.56 mm"
+                "Rainfall must be between 0 and 298.56 mm"
             )
 
+        # District validation
         district = data.get("district", "")
 
         if district and district not in DISTRICTS:
@@ -192,18 +183,17 @@ def predict():
                 )[0]
 
                 model_probabilities[name] = {
-
                     str(crop): float(probability)
-
-                    for crop, probability
-                    in zip(model.classes_, probabilities)
-
+                    for crop, probability in zip(
+                        model.classes_,
+                        probabilities
+                    )
                 }
 
         if not predictions:
             raise ValueError("Prediction unavailable")
 
-        # Ensemble Voting
+        # Ensemble voting
         crop_counts = Counter(predictions.values())
 
         final_crop, votes = crop_counts.most_common(1)[0]
@@ -221,12 +211,8 @@ def predict():
             for crop in all_crops:
 
                 scores = [
-
                     probabilities.get(crop, 0.0)
-
-                    for probabilities
-                    in model_probabilities.values()
-
+                    for probabilities in model_probabilities.values()
                 ]
 
                 average_probabilities[crop] = (
@@ -243,14 +229,11 @@ def predict():
             )[:5]
 
             top_crops = [
-
                 {
                     "crop": crop,
                     "probability": round(score * 100, 2)
                 }
-
                 for crop, score in sorted_crops
-
             ]
 
         else:
@@ -272,7 +255,6 @@ def predict():
 
             if len(top_crops) >= 5:
                 top_crops[-1] = final_item
-
             else:
                 top_crops.append(final_item)
 
@@ -315,23 +297,14 @@ def predict():
         return jsonify({
 
             "success": True,
-
             "district": district,
-
             "predictions": predictions,
-
             "final_recommendation": final_crop,
-
             "votes": votes,
-
             "total_models": len(predictions),
-
             "agreement": agreement,
-
             "vote_counts": dict(crop_counts),
-
             "selected_model": "Ensemble Voting",
-
             "top_crops": top_crops
 
         })
