@@ -49,7 +49,6 @@ print("--------------------------------")
 # Home page
 @app.route("/")
 def home():
-
     return render_template("index.html")
 
 
@@ -80,10 +79,14 @@ def district_weather(district):
 
         if "error" in result:
 
+            print("WEATHER API ERROR:", result["error"])
+
             return jsonify({
                 "success": False,
                 "error": result["error"]
-            }), 400
+            }), 503
+
+        print("Weather Loaded Successfully:", district)
 
         return jsonify({
             "success": True,
@@ -92,7 +95,7 @@ def district_weather(district):
 
     except Exception as error:
 
-        print("Weather Error:", error)
+        print("WEATHER SERVER ERROR:", repr(error))
 
         return jsonify({
             "success": False,
@@ -146,12 +149,14 @@ def predict():
 
             values.append(value)
 
+        # Soil pH validation
         if not 0 <= values[5] <= 14:
 
             raise ValueError(
                 "Soil pH must be between 0 and 14"
             )
 
+        # Rainfall validation
         if not 20.21 <= values[6] <= 298.56:
 
             raise ValueError(
@@ -342,11 +347,11 @@ def predict():
 
     except Exception as error:
 
-        print("Prediction Error:", error)
+        print("Prediction Error:", repr(error))
 
         return jsonify({
             "success": False,
-            "error": "Prediction failed. Check terminal."
+            "error": "Prediction failed. Check server logs."
         }), 500
 
 
@@ -355,6 +360,6 @@ if __name__ == "__main__":
 
     app.run(
         host="0.0.0.0",
-        port=5000,
-        debug=True
+        port=int(os.environ.get("PORT", 5000)),
+        debug=False
     )
