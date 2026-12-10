@@ -1,26 +1,15 @@
 from flask import Flask, render_template, request, jsonify
 from weather import get_weather, DISTRICTS
 from collections import Counter
-from werkzeug.utils import secure_filename
 import joblib
 import os
 import math
-import uuid
 
 app = Flask(__name__)
 
 # Project directory
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_DIR = os.path.join(BASE_DIR, "model")
-UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
-
-# Upload configuration
-ALLOWED_EXTENSIONS = {"pdf", "jpg", "jpeg", "png"}
-MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10 MB
-
-app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_SIZE
-
-os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 # Four ML models
@@ -33,12 +22,14 @@ model_files = {
 
 models = {}
 
+
 # Load ML models
 for name, filename in model_files.items():
 
     path = os.path.join(MODEL_DIR, filename)
 
     if os.path.exists(path):
+
         try:
             models[name] = joblib.load(path)
             print(f"{name}: Loaded Successfully")
@@ -49,37 +40,10 @@ for name, filename in model_files.items():
     else:
         print(f"Missing Model: {path}")
 
+
 print("--------------------------------")
 print("Loaded Models:", list(models.keys()))
 print("--------------------------------")
-
-
-# Check allowed file extension
-def allowed_file(filename):
-
-    return (
-        "." in filename
-        and filename.rsplit(".", 1)[1].lower()
-        in ALLOWED_EXTENSIONS
-    )
-
-
-# Validate actual file format
-def valid_file_signature(file):
-
-    header = file.read(8)
-    file.seek(0)
-
-    if header.startswith(b"%PDF-"):
-        return "pdf"
-
-    if header.startswith(b"\xff\xd8\xff"):
-        return "jpg"
-
-    if header.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "png"
-
-    return None
 
 
 # Home page
@@ -133,103 +97,6 @@ def district_weather(district):
         return jsonify({
             "success": False,
             "error": "Unable to fetch weather"
-        }), 500
-
-
-# Soil Testing Report Upload API
-@app.route("/upload-soil-report", methods=["POST"])
-def upload_soil_report():
-
-    try:
-
-        if "soil_report" not in request.files:
-
-            return jsonify({
-                "success": False,
-                "error": "Please select a soil report"
-            }), 400
-
-        file = request.files["soil_report"]
-
-        if file.filename == "":
-
-            return jsonify({
-                "success": False,
-                "error": "No file selected"
-            }), 400
-
-        if not allowed_file(file.filename):
-
-            return jsonify({
-                "success": False,
-                "error": "Only PDF, JPG, JPEG and PNG files are allowed"
-            }), 400
-
-        # Check actual file format
-        actual_type = valid_file_signature(file)
-
-        extension = file.filename.rsplit(".", 1)[1].lower()
-
-        if actual_type is None:
-
-            return jsonify({
-                "success": False,
-                "error": "Invalid file format"
-            }), 400
-
-        if extension in ("jpg", "jpeg") and actual_type != "jpg":
-
-            return jsonify({
-                "success": False,
-                "error": "File extension does not match content"
-            }), 400
-
-        if extension in ("pdf", "png") and actual_type != extension:
-
-            return jsonify({
-                "success": False,
-                "error": "File extension does not match content"
-            }), 400
-
-        # Generate safe unique filename
-        original_name = secure_filename(file.filename)
-
-        unique_name = (
-            str(uuid.uuid4())
-            + "_"
-            + original_name
-        )
-
-        save_path = os.path.join(
-            UPLOAD_DIR,
-            unique_name
-        )
-
-        file.save(save_path)
-
-        print("Soil Report Uploaded:", unique_name)
-
-        return jsonify({
-
-            "success": True,
-
-            "message": "Soil report uploaded successfully",
-
-            "filename": original_name,
-
-            "status": "Uploaded",
-
-            "next_step": "Soil report extraction is not yet enabled. Enter verified N, P, K and pH values manually."
-
-        })
-
-    except Exception as error:
-
-        print("Upload Error:", error)
-
-        return jsonify({
-            "success": False,
-            "error": "Unable to upload soil report"
         }), 500
 
 
@@ -344,7 +211,6 @@ def predict():
             all_crops = set()
 
             for probabilities in model_probabilities.values():
-
                 all_crops.update(probabilities.keys())
 
             for crop in all_crops:
@@ -366,13 +232,9 @@ def predict():
         if average_probabilities:
 
             sorted_crops = sorted(
-
                 average_probabilities.items(),
-
                 key=lambda item: item[1],
-
                 reverse=True
-
             )[:5]
 
             top_crops = [
@@ -387,7 +249,6 @@ def predict():
             ]
 
         else:
-
             top_crops = []
 
         # Ensure final crop appears in Top 5
@@ -400,13 +261,8 @@ def predict():
             )
 
             final_item = {
-
                 "crop": final_crop,
-
-                "probability": round(
-                    final_score * 100, 2
-                )
-
+                "probability": round(final_score * 100, 2)
             }
 
             if len(top_crops) >= 5:
@@ -416,39 +272,30 @@ def predict():
                 top_crops.append(final_item)
 
             top_crops.sort(
-
                 key=lambda item: item["probability"],
-
                 reverse=True
-
             )
 
         # Model agreement
         agreement = round(
-
             (votes / len(predictions)) * 100,
-
             2
-
         )
 
         # Terminal output
         print("\nMODEL PREDICTIONS")
 
         for name, crop in predictions.items():
-
             print(name, ":", crop)
 
         print("\nENSEMBLE VOTING")
 
         for crop, count in crop_counts.items():
-
             print(crop, ":", count, "votes")
 
         print("\nTOP 5 CROPS")
 
         for crop in top_crops:
-
             print(
                 crop["crop"],
                 ":",
@@ -457,9 +304,7 @@ def predict():
             )
 
         print("\nFinal Recommendation:", final_crop)
-
         print("Model Agreement:", agreement, "%")
-
         print("------------------------------")
 
         return jsonify({
@@ -491,11 +336,8 @@ def predict():
         print("Input Error:", error)
 
         return jsonify({
-
             "success": False,
-
             "error": str(error)
-
         }), 400
 
     except Exception as error:
@@ -503,36 +345,16 @@ def predict():
         print("Prediction Error:", error)
 
         return jsonify({
-
             "success": False,
-
             "error": "Prediction failed. Check terminal."
-
         }), 500
-
-
-# File size error handler
-@app.errorhandler(413)
-def file_too_large(error):
-
-    return jsonify({
-
-        "success": False,
-
-        "error": "File too large. Maximum size is 10 MB."
-
-    }), 413
 
 
 # Run Flask application
 if __name__ == "__main__":
 
     app.run(
-
         host="0.0.0.0",
-
         port=5000,
-
         debug=True
-
     )

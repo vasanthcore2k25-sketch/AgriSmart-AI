@@ -19,14 +19,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const predictButton = document.getElementById("recommend-btn");
     const resultContainer = document.getElementById("prediction-result");
 
-    // Soil report elements
-    const reportFileInput = document.getElementById("soil-report-file");
-    const uploadReportButton = document.getElementById("upload-report-btn");
-    const reportResult = document.getElementById("soil-report-result");
-
     let currentWeather = null;
 
     // API REQUEST
+
     async function fetchAPI(url, options = {}) {
 
         const response = await fetch(url, options);
@@ -47,6 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // LOAD DISTRICTS
+
     async function loadDistricts() {
 
         try {
@@ -78,6 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // WEATHER DISPLAY
+
     function displayWeather(data) {
 
         currentWeather = data;
@@ -95,6 +93,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // FORECAST DISPLAY
+
     function displayForecast(forecast) {
 
         forecastContainer.replaceChildren();
@@ -157,6 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // LOAD WEATHER
+
     async function loadWeather(district) {
 
         currentWeather = null;
@@ -192,6 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // DISTRICT CHANGE
+
     districtSelect.addEventListener("change", () => {
 
         resultContainer.replaceChildren();
@@ -201,6 +202,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // SOIL INPUT VALIDATION
+
     function getSoilInputs() {
 
         const inputs = [
@@ -264,6 +266,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // CREATE ELEMENT
+
     function createElement(tag, className, text) {
 
         const element = document.createElement(tag);
@@ -280,6 +283,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // DISPLAY TOP 5 CROPS
+
     function displayTopCrops(crops) {
 
         const section = createElement(
@@ -350,6 +354,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // DISPLAY PREDICTION
+
     function displayPrediction(data) {
 
         resultContainer.replaceChildren();
@@ -421,6 +426,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // PREDICT CROP
+
     async function predictCrop() {
 
         try {
@@ -467,118 +473,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // SOIL REPORT UPLOAD
-    async function uploadSoilReport() {
-
-        try {
-
-            const file = reportFileInput.files[0];
-
-            if (!file) {
-                throw new Error("Please select a soil report");
-            }
-
-            const allowedTypes = [
-                "application/pdf",
-                "image/jpeg",
-                "image/png"
-            ];
-
-            if (!allowedTypes.includes(file.type)) {
-                throw new Error(
-                    "Only PDF, JPG and PNG files are allowed"
-                );
-            }
-
-            if (file.size > 10 * 1024 * 1024) {
-                throw new Error(
-                    "Maximum file size is 10 MB"
-                );
-            }
-
-            const formData = new FormData();
-
-            formData.append("soil_report", file);
-
-            uploadReportButton.disabled = true;
-
-            uploadReportButton.textContent = "Uploading...";
-
-            reportResult.className = "";
-
-            reportResult.textContent =
-                "Uploading soil testing report...";
-
-            const data = await fetchAPI(
-                "/upload-soil-report",
-                {
-                    method: "POST",
-                    body: formData
-                }
-            );
-
-            reportResult.className = "prediction-success";
-
-            reportResult.replaceChildren();
-
-            const successHeading = createElement(
-                "h3",
-                "",
-                "✅ Soil Report Uploaded Successfully"
-            );
-
-            const filename = createElement(
-                "p",
-                "",
-                `File: ${data.filename}`
-            );
-
-            const status = createElement(
-                "p",
-                "",
-                `Status: ${data.status}`
-            );
-
-            const message = createElement(
-                "p",
-                "",
-                data.next_step
-            );
-
-            reportResult.append(
-                successHeading,
-                filename,
-                status,
-                message
-            );
-
-        } catch (error) {
-
-            console.error("Upload Error:", error);
-
-            reportResult.className = "prediction-error";
-
-            reportResult.textContent = error.message;
-
-        } finally {
-
-            uploadReportButton.disabled = false;
-
-            uploadReportButton.textContent =
-                "Upload Soil Report";
-
-        }
-    }
-
     // BUTTON EVENTS
+
     predictButton.addEventListener("click", predictCrop);
 
-    uploadReportButton.addEventListener(
-        "click",
-        uploadSoilReport
-    );
-
     // INITIALIZE
+
     loadDistricts();
 
 });
