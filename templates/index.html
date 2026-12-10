@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>AgriSmart AI | Crop Recommendation</title>
 
     <link rel="stylesheet"
@@ -13,13 +14,17 @@
 
     <header class="navbar">
         <h2>🌱 AgriSmart AI</h2>
+
         <nav>
             <a href="#home">Home</a>
             <a href="#weather">Weather</a>
             <a href="#soil">Soil Analysis</a>
+            <a href="#soil-report">Soil Report</a>
             <a href="#result">Prediction</a>
         </nav>
     </header>
+
+    <!-- HOME SECTION -->
 
     <section class="hero" id="home">
         <h1>Smart Crop Recommendation System</h1>
@@ -29,7 +34,10 @@
 
     <main class="container">
 
+        <!-- WEATHER SECTION -->
+
         <section class="section" id="weather">
+
             <h2>🌦️ Weather Information</h2>
 
             <label>Select District</label>
@@ -63,7 +71,11 @@
             </div>
 
             <div id="forecast-info"></div>
+
         </section>
+
+
+        <!-- SOIL ANALYSIS SECTION -->
 
         <section class="section" id="soil">
 
@@ -73,37 +85,44 @@
 
                 <div>
                     <label>Nitrogen (N)</label>
-                    <input type="number" id="nitrogen"
+                    <input type="number"
+                           id="nitrogen"
                            placeholder="Enter Nitrogen"
                            min="0" step="any">
                 </div>
 
                 <div>
                     <label>Phosphorus (P)</label>
-                    <input type="number" id="phosphorus"
+                    <input type="number"
+                           id="phosphorus"
                            placeholder="Enter Phosphorus"
                            min="0" step="any">
                 </div>
 
                 <div>
                     <label>Potassium (K)</label>
-                    <input type="number" id="potassium"
+                    <input type="number"
+                           id="potassium"
                            placeholder="Enter Potassium"
                            min="0" step="any">
                 </div>
 
                 <div>
                     <label>Soil pH</label>
-                    <input type="number" id="ph"
+                    <input type="number"
+                           id="ph"
                            placeholder="Enter Soil pH"
-                           min="0" max="14" step="0.1">
+                           min="0" max="14"
+                           step="0.1">
                 </div>
 
                 <div>
                     <label>Rainfall (mm)</label>
-                    <input type="number" id="soil-rainfall"
+                    <input type="number"
+                           id="soil-rainfall"
                            placeholder="Enter Rainfall"
-                           min="20.21" max="298.56"
+                           min="20.21"
+                           max="298.56"
                            step="0.01">
 
                     <small>
@@ -120,6 +139,51 @@
 
         </section>
 
+
+        <!-- SOIL REPORT UPLOAD SECTION -->
+
+        <section class="section" id="soil-report">
+
+            <h2>📄 Soil Testing Report Upload</h2>
+
+            <p>
+                Upload your laboratory soil testing report
+                for soil nutrient analysis.
+            </p>
+
+            <div class="form-grid">
+
+                <div>
+                    <label>Select Soil Report</label>
+
+                    <input
+                        type="file"
+                        id="soil-report-file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                    >
+
+                    <small>
+                        Supported formats: PDF, JPG, JPEG, PNG
+                    </small>
+                </div>
+
+            </div>
+
+            <button type="button"
+                    id="upload-report-btn"
+                    class="btn">
+                Upload Soil Report
+            </button>
+
+            <div id="soil-report-result">
+                <p>Uploaded report details will appear here.</p>
+            </div>
+
+        </section>
+
+
+        <!-- PREDICTION RESULT SECTION -->
+
         <section class="section" id="result">
 
             <h2>🤖 AI Crop Prediction Result</h2>
@@ -132,9 +196,18 @@
 
     </main>
 
+
+    <!-- FOOTER -->
+
     <footer>
-        <p>© 2026 AgriSmart AI | Smart Agriculture System</p>
+        <p>
+            © 2026 AgriSmart AI |
+            Smart Agriculture System
+        </p>
     </footer>
+
+
+    <!-- JAVASCRIPT -->
 
     <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 
