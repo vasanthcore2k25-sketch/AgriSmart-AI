@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const phosphorusInput = document.getElementById("phosphorus");
     const potassiumInput = document.getElementById("potassium");
     const phInput = document.getElementById("ph");
+    const soilRainfallInput = document.getElementById("soil-rainfall");
 
     const predictButton = document.getElementById("recommend-btn");
     const resultContainer = document.getElementById("prediction-result");
@@ -24,7 +25,6 @@ document.addEventListener("DOMContentLoaded", () => {
     async function fetchAPI(url, options = {}) {
 
         const response = await fetch(url, options);
-
         const data = await response.json();
 
         if (!response.ok || data.success === false) {
@@ -96,17 +96,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const heading = document.createElement("h3");
-
         heading.textContent = "7 Days Weather Forecast";
 
         const grid = document.createElement("div");
-
         grid.className = "forecast-grid";
 
         forecast.time.forEach((date, index) => {
 
             const card = document.createElement("div");
-
             card.className = "forecast-card";
 
             const day = document.createElement("h4");
@@ -158,8 +155,7 @@ document.addEventListener("DOMContentLoaded", () => {
         humidityElement.textContent = "Loading...";
         rainfallElement.textContent = "Loading...";
 
-        forecastContainer.textContent =
-            "Loading forecast...";
+        forecastContainer.textContent = "Loading forecast...";
 
         try {
 
@@ -199,7 +195,8 @@ document.addEventListener("DOMContentLoaded", () => {
             [nitrogenInput, "Nitrogen"],
             [phosphorusInput, "Phosphorus"],
             [potassiumInput, "Potassium"],
-            [phInput, "Soil pH"]
+            [phInput, "Soil pH"],
+            [soilRainfallInput, "Rainfall"]
         ];
 
         const values = {};
@@ -217,7 +214,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             values[name] = value;
-
         }
 
         if (values["Soil pH"] > 14) {
@@ -226,6 +222,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!currentWeather) {
             throw new Error("Please select a district first");
+        }
+
+        const rainfall = values["Rainfall"];
+
+        if (rainfall < 20.21 || rainfall > 298.56) {
+            throw new Error(
+                "Rainfall must be between 20.21 and 298.56 mm"
+            );
         }
 
         return {
@@ -242,7 +246,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             ph: values["Soil pH"],
 
-            rainfall: Number(currentWeather.rainfall)
+            // User-entered dataset rainfall, not current rainfall
+            rainfall: rainfall
 
         };
     }
@@ -364,11 +369,11 @@ document.addEventListener("DOMContentLoaded", () => {
             `🌱 ${data.final_recommendation}`
         );
 
-       const votes = createElement(
-    "p",
-    "model-agreement",
-    `Model Agreement: ${data.votes}/${data.total_models} (${data.agreement}%)`
-);
+        const votes = createElement(
+            "p",
+            "model-agreement",
+            `Model Agreement: ${data.votes}/${data.total_models} (${data.agreement}%)`
+        );
 
         const topCrops = displayTopCrops(data.top_crops);
 
@@ -412,7 +417,6 @@ document.addEventListener("DOMContentLoaded", () => {
             const inputData = getSoilInputs();
 
             predictButton.disabled = true;
-
             predictButton.textContent = "Analyzing...";
 
             resultContainer.className = "";

@@ -1,13 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="stylesheet"
-href="{{ url_for('static', filename='css/style.css') }}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>AgriSmart AI | Crop Recommendation</title>
 
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
@@ -57,15 +56,17 @@ href="{{ url_for('static', filename='css/style.css') }}">
                 </div>
 
                 <div class="weather-card">
-                    <h3>🌧️ Rainfall</h3>
+                    <h3>🌧️ Current Rainfall</h3>
                     <p id="rainfall">-- mm</p>
                 </div>
 
             </div>
-                        <div id="forecast-info"></div>
+
+            <div id="forecast-info"></div>
         </section>
 
         <section class="section" id="soil">
+
             <h2>🌱 Soil Nutrient Analysis</h2>
 
             <div class="form-grid">
@@ -73,25 +74,42 @@ href="{{ url_for('static', filename='css/style.css') }}">
                 <div>
                     <label>Nitrogen (N)</label>
                     <input type="number" id="nitrogen"
-                           placeholder="Enter Nitrogen">
+                           placeholder="Enter Nitrogen"
+                           min="0" step="any">
                 </div>
 
                 <div>
                     <label>Phosphorus (P)</label>
                     <input type="number" id="phosphorus"
-                           placeholder="Enter Phosphorus">
+                           placeholder="Enter Phosphorus"
+                           min="0" step="any">
                 </div>
 
                 <div>
                     <label>Potassium (K)</label>
                     <input type="number" id="potassium"
-                           placeholder="Enter Potassium">
+                           placeholder="Enter Potassium"
+                           min="0" step="any">
                 </div>
 
                 <div>
                     <label>Soil pH</label>
-                    <input type="number" id="ph" step="0.1"
-                           placeholder="Enter Soil pH">
+                    <input type="number" id="ph"
+                           placeholder="Enter Soil pH"
+                           min="0" max="14" step="0.1">
+                </div>
+
+                <div>
+                    <label>Rainfall (mm)</label>
+                    <input type="number" id="soil-rainfall"
+                           placeholder="Enter Rainfall"
+                           min="20.21" max="298.56"
+                           step="0.01">
+
+                    <small>
+                        Enter rainfall value using the dataset scale
+                        (20.21 - 298.56 mm).
+                    </small>
                 </div>
 
             </div>
@@ -103,10 +121,13 @@ href="{{ url_for('static', filename='css/style.css') }}">
         </section>
 
         <section class="section" id="result">
+
             <h2>🤖 AI Crop Prediction Result</h2>
+
             <div id="prediction-result">
                 <p>Your recommended crop will appear here.</p>
             </div>
+
         </section>
 
     </main>
@@ -115,6 +136,7 @@ href="{{ url_for('static', filename='css/style.css') }}">
         <p>© 2026 AgriSmart AI | Smart Agriculture System</p>
     </footer>
 
-<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
 </body>
 </html>

@@ -140,6 +140,10 @@ def predict():
 
         if not 0 <= values[5] <= 14:
             raise ValueError("Soil pH must be between 0 and 14")
+        if not 20.21 <= values[6] <= 298.56:
+    raise ValueError(
+        "Rainfall must be between 20.21 and 298.56 mm"
+    )
 
         district = data.get("district", "")
 
