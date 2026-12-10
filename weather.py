@@ -1,4 +1,5 @@
 import requests
+import time
 
 # Five Tamil Nadu Districts
 DISTRICTS = {
@@ -9,11 +10,22 @@ DISTRICTS = {
     "Tiruppur": (11.1085, 77.3411)
 }
 
+# Cache settings
+CACHE_DURATION = 600  # 10 minutes
+weather_cache = {}
+
 
 def get_weather(district):
 
     if district not in DISTRICTS:
         return {"error": "District not found"}
+
+    # Check cache
+    cached = weather_cache.get(district)
+
+    if cached:
+        if time.time() - cached["time"] < CACHE_DURATION:
+            return cached["data"]
 
     latitude, longitude = DISTRICTS[district]
 
@@ -29,12 +41,17 @@ def get_weather(district):
     }
 
     try:
-        response = requests.get(url, params=params, timeout=15)
+        response = requests.get(
+            url,
+            params=params,
+            timeout=20
+        )
+
         response.raise_for_status()
 
         data = response.json()
 
-        return {
+        result = {
             "district": district,
             "temperature": data["current"]["temperature_2m"],
             "humidity": data["current"]["relative_humidity_2m"],
@@ -42,7 +59,20 @@ def get_weather(district):
             "forecast": data["daily"]
         }
 
-    except requests.RequestException as error:
+        # Save successful response in cache
+        weather_cache[district] = {
+            "time": time.time(),
+            "data": result
+        }
+
+        return result
+
+    except (requests.RequestException, KeyError, ValueError) as error:
+
+        # Use old cached data if API fails
+        if cached:
+            return cached["data"]
+
         return {"error": str(error)}
 
 
