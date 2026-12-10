@@ -17,38 +17,37 @@ DISTRICTS = {
 
 API_URL = "https://api.open-meteo.com/v1/forecast"
 
-CACHE_DURATION = 1800  # 30 minutes
+# Weather Cache Settings
+CACHE_DURATION = 3600
+RETRY_DELAY = 900
+REQUEST_TIMEOUT = 15
 
-# Persistent cache file for Render
 CACHE_FILE = "/tmp/agrismart_weather_cache.json"
 
-# In-memory cache
 _weather_cache = {}
-
-# Prevent simultaneous requests
 _weather_lock = threading.Lock()
+
+_next_api_attempt = 0
 
 
 def load_cache():
-
     global _weather_cache
 
     try:
         if os.path.exists(CACHE_FILE):
-
             with open(CACHE_FILE, "r") as file:
                 saved_data = json.load(file)
 
-            _weather_cache.update(saved_data)
+            if isinstance(saved_data, dict):
+                _weather_cache.update(saved_data)
 
             print("Weather Cache Loaded Successfully")
 
     except Exception as error:
-        print("Cache Load Error:", error)
+        print("Cache Load Error:", repr(error))
 
 
 def save_cache():
-
     try:
         temp_file = CACHE_FILE + ".tmp"
 
@@ -58,74 +57,94 @@ def save_cache():
         os.replace(temp_file, CACHE_FILE)
 
     except Exception as error:
-        print("Cache Save Error:", error)
+        print("Cache Save Error:", repr(error))
 
 
 def get_cached_weather(district):
-
     entry = _weather_cache.get(district)
 
     if not entry:
         return None
 
-    cached_data = entry["data"]
-    cached_time = entry["timestamp"]
+    try:
+        cached_time = float(entry["timestamp"])
+        cached_data = entry["data"]
 
-    if time.time() - cached_time < CACHE_DURATION:
+        if time.time() - cached_time < CACHE_DURATION:
 
-        result = cached_data.copy()
-        result["cached"] = True
+            result = cached_data.copy()
+            result["cached"] = True
+            result["stale"] = False
 
-        print("Weather Cache Used:", district)
+            print("Fresh Weather Cache Used:", district)
 
-        return result
+            return result
+
+    except (KeyError, TypeError, ValueError):
+        return None
 
     return None
 
 
 def get_stale_weather(district):
-
     entry = _weather_cache.get(district)
 
-    if entry:
+    if not entry:
+        return None
 
+    try:
         result = entry["data"].copy()
+
+        result["success"] = True
         result["cached"] = True
+        result["stale"] = True
 
         print("Using Previous Weather Data:", district)
 
         return result
 
-    return None
+    except (KeyError, TypeError, AttributeError):
+        return None
 
 
 def get_weather(district):
+    global _next_api_attempt
 
     if district not in DISTRICTS:
-
         return {
             "success": False,
             "error": "Invalid district"
         }
 
-    # First cache check
+    # 1. Check fresh cache
     cached = get_cached_weather(district)
 
     if cached:
         return cached
 
-    # Prevent duplicate API requests
     with _weather_lock:
 
-        # Check cache again
+        # 2. Check cache again
         cached = get_cached_weather(district)
 
         if cached:
             return cached
 
-        try:
+        # 3. Check API cooldown
+        if time.time() < _next_api_attempt:
 
-            print("Fetching Weather For All Districts...")
+            stale = get_stale_weather(district)
+
+            if stale:
+                return stale
+
+            return {
+                "success": False,
+                "error": "Weather API temporarily unavailable."
+            }
+
+        try:
+            print("Fetching Live Weather For All Districts...")
 
             latitudes = ",".join(
                 str(coords[0])
@@ -140,16 +159,19 @@ def get_weather(district):
             params = {
                 "latitude": latitudes,
                 "longitude": longitudes,
+
                 "current": (
                     "temperature_2m,"
                     "relative_humidity_2m,"
                     "precipitation"
                 ),
+
                 "daily": (
                     "temperature_2m_max,"
                     "temperature_2m_min,"
                     "precipitation_sum"
                 ),
+
                 "forecast_days": 7,
                 "timezone": "Asia/Kolkata"
             }
@@ -162,13 +184,27 @@ def get_weather(district):
                 API_URL,
                 params=params,
                 headers=headers,
-                timeout=20
+                timeout=REQUEST_TIMEOUT
             )
 
-            # Do not repeatedly retry rate limits
+            # 4. Handle API Rate Limit
             if response.status_code == 429:
 
+                retry_after = response.headers.get("Retry-After")
+
+                try:
+                    delay = max(
+                        RETRY_DELAY,
+                        int(retry_after)
+                    ) if retry_after else RETRY_DELAY
+
+                except (ValueError, TypeError):
+                    delay = RETRY_DELAY
+
+                _next_api_attempt = time.time() + delay
+
                 print("Weather API Rate Limited (429)")
+                print("Next API Attempt In:", delay, "seconds")
 
                 stale = get_stale_weather(district)
 
@@ -177,10 +213,7 @@ def get_weather(district):
 
                 return {
                     "success": False,
-                    "error": (
-                        "Weather API is temporarily rate limited. "
-                        "Please try again later."
-                    )
+                    "error": "Weather API rate limit reached."
                 }
 
             response.raise_for_status()
@@ -194,12 +227,12 @@ def get_weather(district):
                 raise ValueError("Invalid weather response")
 
             if len(data) != len(DISTRICTS):
-                raise ValueError(
-                    "Incomplete district weather response"
-                )
+                raise ValueError("Incomplete district weather response")
 
-            updated_count = 0
+            updated_cache = {}
+            current_time = time.time()
 
+            # 5. Process all district data
             for (name, coordinates), district_data in zip(
                 DISTRICTS.items(), data
             ):
@@ -207,19 +240,28 @@ def get_weather(district):
                 current = district_data.get("current", {})
                 daily = district_data.get("daily", {})
 
-                dates = daily.get("time", [])
-                max_temps = daily.get(
-                    "temperature_2m_max", []
-                )
-                min_temps = daily.get(
-                    "temperature_2m_min", []
-                )
-                rainfalls = daily.get(
-                    "precipitation_sum", []
-                )
+                temperature = current.get("temperature_2m")
+                humidity = current.get("relative_humidity_2m")
+                rainfall = current.get("precipitation")
 
-                if not current or not dates:
-                    continue
+                if (
+                    temperature is None
+                    or humidity is None
+                    or rainfall is None
+                ):
+                    raise ValueError(
+                        "Incomplete current weather data: " + name
+                    )
+
+                dates = daily.get("time", [])
+                max_temps = daily.get("temperature_2m_max", [])
+                min_temps = daily.get("temperature_2m_min", [])
+                rainfalls = daily.get("precipitation_sum", [])
+
+                if not dates:
+                    raise ValueError(
+                        "Forecast data missing: " + name
+                    )
 
                 forecast = []
 
@@ -230,78 +272,64 @@ def get_weather(district):
 
                         "max_temp": (
                             max_temps[i]
-                            if i < len(max_temps)
-                            else None
+                            if i < len(max_temps) else None
                         ),
 
                         "min_temp": (
                             min_temps[i]
-                            if i < len(min_temps)
-                            else None
+                            if i < len(min_temps) else None
                         ),
 
                         "rainfall": (
                             rainfalls[i]
-                            if i < len(rainfalls)
-                            else None
+                            if i < len(rainfalls) else None
                         )
                     })
 
                 weather_data = {
                     "success": True,
                     "district": name,
-
-                    "temperature": current.get(
-                        "temperature_2m"
-                    ),
-
-                    "humidity": current.get(
-                        "relative_humidity_2m"
-                    ),
-
-                    "rainfall": current.get(
-                        "precipitation"
-                    ),
-
+                    "temperature": temperature,
+                    "humidity": humidity,
+                    "rainfall": rainfall,
                     "forecast": forecast,
 
                     "updated_at": datetime.now(
                         ZoneInfo("Asia/Kolkata")
                     ).strftime("%d-%m-%Y %I:%M %p"),
 
-                    "cached": False
+                    "cached": False,
+                    "stale": False
                 }
 
-                _weather_cache[name] = {
+                updated_cache[name] = {
                     "data": weather_data,
-                    "timestamp": time.time()
+                    "timestamp": current_time
                 }
 
-                updated_count += 1
+            # 6. Update only after all districts succeed
+            if len(updated_cache) != len(DISTRICTS):
+                raise ValueError("Incomplete district weather data")
 
-                print("Weather Updated:", name)
+            _weather_cache.update(updated_cache)
 
-            if updated_count == 0:
-                raise ValueError("No district data received")
-
-            # Save all five districts
             save_cache()
 
-            if district in _weather_cache:
+            _next_api_attempt = 0
 
-                print("Weather API Success:", district)
+            print("--------------------------------")
+            print("All District Weather Updated Successfully")
+            print("--------------------------------")
 
-                return _weather_cache[district]["data"]
-
-            raise ValueError(
-                "Requested district data unavailable"
-            )
+            return _weather_cache[district]["data"].copy()
 
         except Exception as error:
 
+            _next_api_attempt = time.time() + RETRY_DELAY
+
             print("Weather API Error:", repr(error))
 
-            # Use previously available data
+            # 7. Use previous data if API fails
             stale = get_stale_weather(district)
 
             if stale:
@@ -309,12 +337,9 @@ def get_weather(district):
 
             return {
                 "success": False,
-                "error": (
-                    "Weather service temporarily unavailable. "
-                    "Please try again later."
-                )
+                "error": "Weather service temporarily unavailable."
             }
 
 
-# Load previous cache when application starts
+# Load cache on application start
 load_cache()
